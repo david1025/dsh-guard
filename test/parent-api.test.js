@@ -129,5 +129,5 @@ test('parent API returns tool catalog and activates only password-approved exact
   assert.deepEqual((await saved.json()).activeToolNames, ['read_only_report']);
   assert.equal(approvals.guard({ name: definition.name, definition }, policy.allowedTools, 1), undefined);
   approvals.invalidate();
-  assert.ok(approvals.guard({ name: definition.name, definition }, policy.allowedTools));
+  assert.ok(approvals.guard({ name: definition.name, definition }, policy.allowedTools, 1));
 });

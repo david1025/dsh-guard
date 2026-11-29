@@ -77,26 +77,26 @@ test('tool approval binds to exact live definitions and revokes on catalog chang
   assert.ok(approvals.guard({ ...call, definition: replacement }, ['read_only_report'], 1));
   catalog = [replacement];
   approvals.invalidate();
-  assert.ok(approvals.guard({ ...call, definition: replacement }, ['read_only_report']));
+  assert.ok(approvals.guard({ ...call, definition: replacement }, ['read_only_report'], 1));
   assert.deepEqual(approvals.activeNames(2), []);
   approvals.prepare([], 2)();
-  assert.deepEqual(approvals.activeNames(), []);
+  assert.deepEqual(approvals.activeNames(2), []);
 });
 test('tool approval rejects wildcard, missing, duplicate and undescribed tools', () => {
   const approvals = createToolApproval({ getDefinitions: () => [{ name: 'safe', description: 'Safe read.' }] });
   assert.throws(() => validatePolicy({ ...defaultPolicy, allowedTools: ['*'] }));
   assert.throws(() => validatePolicy({ ...defaultPolicy, allowedTools: ['run_code'] }));
-  assert.throws(() => approvals.prepare(['run_code']), { code: 'INVALID_POLICY' });
-  assert.ok(approvals.guard({ name: 'run_code', definition: { name: 'run_code' } }, ['run_code']));
-  assert.throws(() => approvals.prepare(['missing']), { code: 'TOOL_CATALOG_CHANGED' });
-  assert.throws(() => approvals.prepare(['safe', 'safe']), { code: 'INVALID_POLICY' });
+  assert.throws(() => approvals.prepare(['run_code'], 1), { code: 'INVALID_POLICY' });
+  assert.ok(approvals.guard({ name: 'run_code', definition: { name: 'run_code' } }, ['run_code'], 1));
+  assert.throws(() => approvals.prepare(['missing'], 1), { code: 'TOOL_CATALOG_CHANGED' });
+  assert.throws(() => approvals.prepare(['safe', 'safe'], 1), { code: 'INVALID_POLICY' });
   const empty = createToolApproval({ getDefinitions: () => [{ name: 'blank', description: '' }] });
-  assert.throws(() => empty.prepare(['blank']), { code: 'TOOL_CATALOG_CHANGED' });
+  assert.throws(() => empty.prepare(['blank'], 1), { code: 'TOOL_CATALOG_CHANGED' });
 });
 test('tool catalog failure is closed', () => {
   const approvals = createToolApproval({ getDefinitions: () => { throw new Error('root unavailable'); } });
   assert.throws(() => approvals.listTools(), { code: 'TOOL_CATALOG_UNAVAILABLE' });
-  assert.throws(() => approvals.prepare(['read']), { code: 'TOOL_CATALOG_UNAVAILABLE' });
+  assert.throws(() => approvals.prepare(['read'], 1), { code: 'TOOL_CATALOG_UNAVAILABLE' });
 });
 test('safety response guidance is present and explicit help bypass is text-only', () => {
   assert.match(safetyPrompt(), /不要给出伤害自己或他人的操作步骤/);
