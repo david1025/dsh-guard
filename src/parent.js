@@ -40,7 +40,7 @@ try {
     console.log('Initialized protected policy.');
   } else if (command === 'set' && ['true', 'false'].includes(entertainment)) {
     updatePolicy(path, await readPassword(), {
-      version: 1, mode, stage, entertainment: entertainment === 'true',
+      ...readState(path).policy, mode, stage, entertainment: entertainment === 'true',
     });
     console.log('Policy updated.');
   } else {

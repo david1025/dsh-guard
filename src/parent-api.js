@@ -7,17 +7,18 @@ const MAX_BODY = 4096;
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const json = (body, status = 200) => Response.json(body, { status, headers });
 
-export function createParentHandler({ path = statePath(), now = Date.now } = {}) {
+export function createParentHandler({ path = statePath(), now = Date.now, usage, timeHookAvailable = false } = {}) {
   let failures = [];
   let busy = false;
 
   function snapshot() {
+    const extra = usage ? { usage: usage.snapshot(), timeHookAvailable } : {};
     try {
       const { policy } = readState(path);
-      return { state: 'configured', policy, toolMode: 'deny-all', preview: true };
+      return { state: 'configured', policy, toolMode: 'deny-all', preview: true, ...extra };
     } catch (error) {
       return { state: error.code === 'ENOENT' ? 'uninitialized' : 'unavailable',
-        policy: null, toolMode: 'deny-all', preview: true };
+        policy: null, toolMode: 'deny-all', preview: true, ...extra };
     }
   }
 
@@ -56,6 +57,8 @@ export function createParentHandler({ path = statePath(), now = Date.now } = {})
         return json({ error: 'AUTH_FAILED' }, 403);
       }
       let policy;
+      // Legacy CLI/state migration is supported; HTTP writes must use the current full schema.
+      if (body.policy?.version !== 2) return json({ error: 'INVALID_POLICY' }, 400);
       try { policy = validatePolicy(body.policy); } catch { return json({ error: 'INVALID_POLICY' }, 400); }
       // updatePolicy rechecks the credential immediately before persistence.
       updatePolicy(path, body.password, policy);
@@ -69,8 +72,8 @@ export function createParentHandler({ path = statePath(), now = Date.now } = {})
   };
 }
 
-export function registerParentRoutes(scope) {
-  const handler = createParentHandler();
+export function registerParentRoutes(scope, options) {
+  const handler = createParentHandler(options);
   scope.effect(() => scope.connection.fetch.register({
     path: '/api/dsh-guard/policy', methods: ['GET', 'POST'],
     requestBody: 'buffered', fetch: handler,

@@ -50,13 +50,15 @@ test('state initialization is create-only and updates require parent password', 
   }
 });
 
-test('adapter installs monotonic guard and dynamic prompt on mock Host', () => {
+test('adapter installs monotonic guard and dynamic prompt on mock Host', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-adapter-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   let guard;
   let section;
   apply({
     tools: { guard(fn) { guard = fn; } },
     systemPrompt: { section(value) { section = value; } },
-  });
+  }, { statePath: join(dir, 'state.json') });
   assert.ok(guard({ definition: { name: 'run_code' } }));
   assert.equal(typeof section.text(), 'string');
 });
