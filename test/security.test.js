@@ -4,6 +4,8 @@ import { mkdtempSync, mkdirSync, rmdirSync, rmSync, readFileSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defaultPolicy, validatePolicy, learningPrompt, denyTool } from '../src/policy.js';
+import { createToolApproval } from '../src/tool-approval.js';
+import { hasSafetyHelpRequest, safetyPrompt } from '../src/safety.js';
 import { initialize, readState, updatePolicy } from '../src/store.js';
 
 const password = 'local-parent-test';
@@ -58,4 +60,46 @@ test('scenario settings migrate conservatively and cannot inject arbitrary promp
 });
 test('all names including spoofed or nested tools remain denied', () => {
   for (const name of ['calculator','read','bash','run_code','mcp__unknown','subagent','dsh_guard','']) assert.ok(denyTool({name}));
+});
+
+test('tool approval binds to exact live definitions and revokes on catalog change', () => {
+  const read = { name: 'read_only_report', description: 'Read a report without changing it.' };
+  let catalog = [read];
+  const approvals = createToolApproval({ getDefinitions: () => catalog });
+  assert.deepEqual(approvals.listTools().tools.map(x => x.name), ['read_only_report']);
+  const activate = approvals.prepare(['read_only_report']);
+  assert.deepEqual(approvals.activeNames(), []);
+  activate();
+  const call = { name: 'read_only_report', definition: read };
+  assert.equal(approvals.guard(call, ['read_only_report']), undefined);
+  assert.ok(approvals.guard(call, []));
+  const replacement = { ...read };
+  assert.ok(approvals.guard({ ...call, definition: replacement }, ['read_only_report']));
+  catalog = [replacement];
+  approvals.invalidate();
+  assert.ok(approvals.guard({ ...call, definition: replacement }, ['read_only_report']));
+  assert.deepEqual(approvals.activeNames(), []);
+  approvals.prepare([])();
+  assert.deepEqual(approvals.activeNames(), []);
+});
+test('tool approval rejects wildcard, missing, duplicate and undescribed tools', () => {
+  const approvals = createToolApproval({ getDefinitions: () => [{ name: 'safe', description: 'Safe read.' }] });
+  assert.throws(() => validatePolicy({ ...defaultPolicy, allowedTools: ['*'] }));
+  assert.throws(() => approvals.prepare(['missing']), { code: 'TOOL_CATALOG_CHANGED' });
+  assert.throws(() => approvals.prepare(['safe', 'safe']), { code: 'INVALID_POLICY' });
+  const empty = createToolApproval({ getDefinitions: () => [{ name: 'blank', description: '' }] });
+  assert.throws(() => empty.prepare(['blank']), { code: 'TOOL_CATALOG_CHANGED' });
+});
+test('tool catalog failure is closed', () => {
+  const approvals = createToolApproval({ getDefinitions: () => { throw new Error('root unavailable'); } });
+  assert.throws(() => approvals.listTools(), { code: 'TOOL_CATALOG_UNAVAILABLE' });
+  assert.throws(() => approvals.prepare(['read']), { code: 'TOOL_CATALOG_UNAVAILABLE' });
+});
+test('safety response guidance is present and explicit help bypass is text-only', () => {
+  assert.match(safetyPrompt(), /不要给出伤害自己或他人的操作步骤/);
+  assert.match(safetyPrompt(), /另一位可信成年人/);
+  assert.equal(hasSafetyHelpRequest([{ role: 'user', content: [{ type: 'text', text: 'I need help, someone is hurting me.' }] }]), true);
+  assert.equal(hasSafetyHelpRequest([{ role: 'user', content: [{ type: 'text', text: '我遇到校园欺凌，能帮我吗？' }] }]), true);
+  assert.equal(hasSafetyHelpRequest([{ role: 'user', content: [{ type: 'text', text: '请讲讲勾股定理。' }] }]), false);
+  assert.equal(hasSafetyHelpRequest([{ role: 'assistant', content: [{ type: 'text', text: 'I need help' }] }]), false);
 });

@@ -4,11 +4,14 @@ const MAX_BODY = 4096;
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const json = (body, status = 200) => Response.json(body, { status, headers });
 
-export function createParentHandler({ path = statePath(), now = Date.now, usage, timeHookAvailable = false } = {}) {
+export function createParentHandler({ path = statePath(), now = Date.now, usage, timeHookAvailable = false,
+  listTools, activeToolNames, prepareToolApproval } = {}) {
   let busy = false;
 
   function snapshot() {
     const extra = usage ? { usage: usage.snapshot(), timeHookAvailable } : {};
+    if (listTools) { try { extra.toolCatalog = listTools(); } catch { extra.toolCatalog = { available: false, tools: [] }; } }
+    if (activeToolNames) { try { extra.activeToolNames = activeToolNames(); } catch { extra.activeToolNames = []; } }
     try {
       const { policy, revision } = readState(path);
       return { state: 'configured', policy, revision, toolMode: 'deny-all', preview: true, ...extra };
@@ -45,12 +48,18 @@ export function createParentHandler({ path = statePath(), now = Date.now, usage,
           !Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 0) {
         return json({ error: 'INVALID_REQUEST' }, 400);
       }
-      if (body.policy?.version !== 3) return json({ error: 'INVALID_POLICY' }, 400);
-      updatePolicy(path, body.password, body.policy, { expectedRevision: body.expectedRevision, now });
+      if (body.policy?.version !== 4) return json({ error: 'INVALID_POLICY' }, 400);
+      updatePolicy(path, body.password, body.policy, { expectedRevision: body.expectedRevision, now,
+        beforeCommit: policy => {
+          if (prepareToolApproval) return prepareToolApproval(policy.allowedTools);
+          if (policy.allowedTools.length) throw Object.assign(new Error('Tool catalog unavailable'), { code: 'TOOL_CATALOG_UNAVAILABLE' });
+          return () => {};
+        } });
       return json(snapshot());
     } catch (error) {
       const status = { AUTH_FAILED: 403, TRY_LATER: 429, SETUP_REQUIRED: 409,
-        STALE_POLICY: 409, INVALID_POLICY: 400 };
+        STALE_POLICY: 409, INVALID_POLICY: 400, TOOL_CATALOG_UNAVAILABLE: 409,
+        TOOL_CATALOG_CHANGED: 409, TOOL_CATALOG_AMBIGUOUS: 409 };
       const code = error.code;
       if (Object.hasOwn(status, code)) return json({ error: code }, status[code]);
       return json({ error: 'UPDATE_FAILED' }, 500);

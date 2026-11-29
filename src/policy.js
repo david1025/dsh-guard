@@ -9,28 +9,32 @@ const defaults = {
   scheduleEnabled: false, start: '07:00', end: '21:30', dailyModelMinutes: 0,
 };
 export const defaultPolicy = Object.freeze({
-  version: 3, mode: 'student', stage: 'middle', entertainment: false, ...defaults, ...scenarioDefaults,
+  version: 4, mode: 'student', stage: 'middle', entertainment: false, ...defaults, ...scenarioDefaults,
 });
 const validTime = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 export function validatePolicy(value) {
-  if (!value || ![1, 2, 3].includes(value.version) || !stages.includes(value.stage) ||
+  if (!value || ![1, 2, 3, 4].includes(value.version) || !stages.includes(value.stage) ||
       !modes.includes(value.mode) || typeof value.entertainment !== 'boolean') {
     throw new Error('Invalid guard policy');
   }
-  const p = value.version === 1 ? { ...defaults, ...scenarioDefaults, mode: value.mode, stage: value.stage,
-    entertainment: value.entertainment, version: 3 } : value.version === 2 ? { ...value, ...scenarioDefaults, version: 3 } : value;
+  const p = value.version === 1 ? { ...defaults, ...scenarioDefaults, allowedTools: [], mode: value.mode, stage: value.stage,
+    entertainment: value.entertainment, version: 4 } : value.version === 2 || value.version === 3 ? { ...value, allowedTools: [], version: 4 } : value;
   if (!ageBands.includes(p.ageBand) || !learningStyles.includes(p.learningStyle) ||
       !goals.includes(p.goal) || typeof p.scheduleEnabled !== 'boolean' ||
       !validTime(p.start) || !validTime(p.end) || p.start === p.end ||
       Object.keys(scenarioDefaults).some(k => typeof p[k] !== 'boolean') ||
+      !Array.isArray(p.allowedTools) || p.allowedTools.length > 50 ||
+      p.allowedTools.some(name => typeof name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(name)) ||
+      new Set(p.allowedTools).size !== p.allowedTools.length ||
       !Number.isInteger(p.dailyModelMinutes) || p.dailyModelMinutes < 0 || p.dailyModelMinutes > 720) {
     throw new Error('Invalid guard policy settings');
   }
-  return Object.freeze({ version: 3, mode: p.mode, stage: p.stage, entertainment: p.entertainment,
+  return Object.freeze({ version: 4, mode: p.mode, stage: p.stage, entertainment: p.entertainment,
     ageBand: p.ageBand, learningStyle: p.learningStyle, goal: p.goal,
     scheduleEnabled: p.scheduleEnabled, start: p.start, end: p.end, dailyModelMinutes: p.dailyModelMinutes,
-    creativeWriting: p.creativeWriting, codingProjects: p.codingProjects, gameDiscussion: p.gameDiscussion });
+    creativeWriting: p.creativeWriting, codingProjects: p.codingProjects, gameDiscussion: p.gameDiscussion,
+    allowedTools: [...p.allowedTools].sort() });
 }
 
 export function denyTool() {

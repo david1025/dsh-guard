@@ -15,7 +15,7 @@ function fixture(t) {
 }
 test('legacy policy migrates without unlocking tools or setting arbitrary personal details', () => {
   const p = validatePolicy({ version: 1, mode: 'student', stage: 'middle', entertainment: false });
-  assert.equal(p.version, 3);
+  assert.equal(p.version, 4);
   assert.equal(p.ageBand, 'unspecified');
   assert.equal(p.dailyModelMinutes, 0);
   assert.throws(() => validatePolicy({ ...p, start: '99:00' }));
@@ -68,4 +68,27 @@ test('Host mock rejects uninitialized and out-of-window steps, preserves downstr
   assert.deepEqual(await hook({}, async () => enter), { kind: 'reject' });
   const rejected = { kind: 'reject' };
   assert.equal(await hook({}, async () => rejected), rejected);
+});
+
+test('explicit safety requests bypass schedule and model budget for one step', async t => {
+  const path = fixture(t);
+  const events = new Map();
+  const current = new Date();
+  const start = new Date(+current + 60 * 60000);
+  const end = new Date(+current + 120 * 60000);
+  const fmt = d => [d.getHours(), d.getMinutes()].map(n => String(n).padStart(2,'0')).join(':');
+  initialize(path, 'test-password-long', { ...defaultPolicy, scheduleEnabled: true,
+    start: fmt(start), end: fmt(end), dailyModelMinutes: 1 });
+  apply({ tools: { guard() {}, getAll() { return []; } }, systemPrompt: { section() {} },
+    on(name, fn) { events.set(name, fn); } }, { statePath: path });
+  const hook = events.get('agent/pre-step');
+  const enter = { kind: 'enter', messages: [] };
+  const safety = await hook({ signal: { aborted: false }, messages: [
+    { role: 'user', content: [{ type: 'text', text: '我遇到校园欺凌，想求助。' }] },
+  ] }, async () => enter);
+  assert.equal(safety, enter);
+  const ordinary = await hook({ signal: { aborted: false }, messages: [
+    { role: 'user', content: [{ type: 'text', text: '帮我解一道数学题。' }] },
+  ] }, async () => enter);
+  assert.deepEqual(ordinary, { kind: 'reject' });
 });

@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const endpoint = 'api/dsh-guard/policy';
     const labels = { AUTH_FAILED: '家长密码错误', TRY_LATER: '尝试次数过多，请稍后重试',
       SETUP_REQUIRED: '请先在可信家长终端完成初始化', ORIGIN_DENIED: '请求来源不受信任',
-      INVALID_POLICY: '策略配置无效', STALE_POLICY: '其他页面已修改策略，请刷新后重新编辑', UPDATE_FAILED: '保存失败，请检查本地状态' };
+      INVALID_POLICY: '策略配置无效', TOOL_CATALOG_UNAVAILABLE: 'Host 工具目录尚不可用，请刷新后重试', TOOL_CATALOG_CHANGED: '工具目录已变化，请刷新并重新审核', TOOL_CATALOG_AMBIGUOUS: '存在重名工具，无法授权', STALE_POLICY: '其他页面已修改策略，请刷新后重新编辑', UPDATE_FAILED: '保存失败，请检查本地状态' };
     const border = '1px solid var(--ds-color-border, #d5d9df)';
     const section = { border, borderRadius: 12, padding: 20, display: 'grid', gap: 12 };
     const field = { display: 'grid', gap: 6, fontSize: 14 };
@@ -80,18 +80,27 @@ window.__ModuleLoader__.load({
           h('p', { style: { margin: 0 } }, '让 AI 帮助孩子思考，而不是替孩子思考。'),
           h('section', { style: section },
             h('strong', null, '开发预览 · 尚未完成真实安全验收'),
-            h('span', null, snapshot ? '工具策略：默认拒绝所有 Agent 工具（Host 门禁仍须真机验证）' : '守护状态尚未确认'),
-            h('span', null, '学习规则属于提示词引导；时段与模型运行预算仅拦截新步骤，不能中断当前请求；内容审查及防卸载尚未实现。')),
+            h('span', null, snapshot ? '未获家长批准的工具默认拒绝；授权绑定当前 Host 的工具定义' : '守护状态尚未确认'),
+            h('span', null, '安全规则属于模型行为指导，不是内容审核器；工具授权需家长逐项确认；系统级防卸载尚未实现。')),
           h('section', { style: section },
             h('h2', { style: { fontSize: 18, margin: 0 } }, '安全求助'),
             h('span', null, '如果你遇到危险、欺凌或身体不适，可以直接联系信任的成年人、老师或监护人。遇到紧急危险，请联系当地紧急服务。'),
             h('small', null, '该提示不依赖模型预算；本插件不会自动联系他人或提供在线紧急服务。')),
           h('section', { style: section },
-            h('h2', { style: { fontSize: 18, margin: 0 } }, '工具权限'),
-            ...['终端与脚本', '本地文件读写', '网络和浏览器', 'MCP 与第三方工具', '子 Agent / 工作流', '未知工具'].map(label =>
-              h('div', { key: label, style: { display: 'flex', justifyContent: 'space-between' } },
-                h('span', null, label), h('strong', null, '默认拒绝'))),
-            h('small', null, '工具分类仅展示策略边界，不是已验证的工具注册清单。白名单暂未开放。')),
+            h('h2', { style: { fontSize: 18, margin: 0 } }, '工具权限白名单'),
+            h('span', null, '所有工具默认拒绝。家长只能从当前 Host 实际注册的工具中逐项授权。'),
+            snapshot?.toolCatalog?.available ? (snapshot.toolCatalog.tools.length ?
+              h('div', { style: { display: 'grid', gap: 10, maxHeight: 320, overflowY: 'auto' } },
+                ...snapshot.toolCatalog.tools.map(tool => h('label', { key: tool.name, style: { display: 'grid', gridTemplateColumns: '20px 1fr', gap: 8, alignItems: 'start' } },
+                  h('input', { type: 'checkbox', checked: draft?.allowedTools?.includes(tool.name) ?? false, disabled: busy,
+                    onChange: e => setDraft(old => ({ ...old, allowedTools: e.target.checked ? [...new Set([...old.allowedTools, tool.name])].sort() : old.allowedTools.filter(name => name !== tool.name) })) }),
+                  h('span', { style: { display: 'grid', gap: 3, minWidth: 0 } },
+                    h('strong', { style: { overflowWrap: 'anywhere' } }, tool.name),
+                    h('small', { style: { opacity: 0.75 } }, tool.description || '该工具没有描述，不建议授权')))))) :
+              h('p', null, '当前没有可授权工具。') :
+              h('p', null, 'Host 工具目录尚不可用，请刷新页面；目录不可用时不能新增授权。'),
+            h('small', null, '每次保存需重新输入家长密码。授权绑定本次 Host 进程中的精确工具定义；Host 重启或工具目录变化后会自动撤销，需重新审核。PTC 的 run_code 与内部工具必须分别授权。不要授权来源不明或描述不清的工具。'),
+            h('small', null, '当前生效授权：' + (snapshot?.activeToolNames?.length ?? 0) + ' 项；若目录变更，请刷新查看。')),
           snapshot?.usage ? h('section', { style: section },
             h('h2', { style: { fontSize: 18, margin: 0 } }, '今日使用概览'),
             h('span', null, '统计日期：' + snapshot.usage.day),
@@ -133,7 +142,7 @@ window.__ModuleLoader__.load({
               h('label', { key, style: { display: 'flex', alignItems: 'center', gap: 8 } },
                 h('input', { type: 'checkbox', checked: draft[key], disabled: busy,
                   onChange: e => setDraft(old => ({ ...old, [key]: e.target.checked })) }), label)),
-            h('small', null, '正常安全求助、健康和科普不受场景提示词限制；模型输出仍未经过强制审查。'),
+            h('small', null, '明确的安全求助可绕过时间预算获得一次模型回应，但不能调用未授权工具；这不是内容分类器。'),
             h('label', { style: field }, '家长密码（每次保存都需验证）',
               h('input', { ref: password, type: 'password', autoComplete: 'current-password',
                 required: true, maxLength: 256, disabled: busy, style: inputStyle })),

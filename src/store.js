@@ -51,7 +51,7 @@ const fault = (code, message) => Object.assign(new Error(message), { code });
 
 // mkdir is an atomic inter-process lock. A crashed writer leaves a lock that must
 // be inspected and cleared by a trusted administrator with all writers stopped.
-export function updatePolicy(path, password, policy, { expectedRevision, now = Date.now } = {}) {
+export function updatePolicy(path, password, policy, { expectedRevision, now = Date.now, beforeCommit } = {}) {
   const lock = path + '.lock';
   try { mkdirSync(lock, { mode: 0o700 }); }
   catch (error) {
@@ -76,7 +76,9 @@ export function updatePolicy(path, password, policy, { expectedRevision, now = D
     let validated;
     try { validated = validatePolicy(policy); } catch { throw fault('INVALID_POLICY', 'Invalid guard policy'); }
     if (state.revision >= Number.MAX_SAFE_INTEGER) throw fault('UPDATE_FAILED', 'Policy revision exhausted');
+    const activate = beforeCommit?.(validated, state);
     persist(path, { ...state, policy: validated, revision: state.revision + 1, failures: [] }, false);
+    if (typeof activate === 'function') activate();
   } finally {
     rmdirSync(lock);
   }

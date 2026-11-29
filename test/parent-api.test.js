@@ -110,5 +110,24 @@ test('stale tabs cannot overwrite a newer policy', async t => {
 test('unknown or missing revision and obsolete HTTP policy are rejected', async t => {
   const handle = createParentHandler({ path: fixture(t) });
   assert.equal((await handle(post({ password, expectedRevision: null, policy: defaultPolicy }))).status, 400);
-  assert.equal((await handle(post({ password, policy: { ...defaultPolicy, version: 2 } }))).status, 400);
+  assert.equal((await handle(post({ password, policy: { ...defaultPolicy, version: 3 } }))).status, 400);
+});
+
+test('parent API returns tool catalog and activates only password-approved exact definitions', async t => {
+  const path = fixture(t);
+  const definition = { name: 'read_only_report', description: 'Read one report.' };
+  const { createToolApproval } = await import('../src/tool-approval.js');
+  const approvals = createToolApproval({ getDefinitions: () => [definition] });
+  const handle = createParentHandler({ path, listTools: () => approvals.listTools(),
+    activeToolNames: () => approvals.activeNames(), prepareToolApproval: names => approvals.prepare(names) });
+  const initial = await (await handle(new Request(url))).json();
+  assert.equal(initial.toolCatalog.available, true);
+  assert.deepEqual(initial.activeToolNames, []);
+  const policy = { ...defaultPolicy, allowedTools: ['read_only_report'] };
+  const saved = await handle(post({ password, policy }));
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await saved.json()).activeToolNames, ['read_only_report']);
+  assert.equal(approvals.guard({ name: definition.name, definition }, policy.allowedTools), undefined);
+  approvals.invalidate();
+  assert.ok(approvals.guard({ name: definition.name, definition }, policy.allowedTools));
 });

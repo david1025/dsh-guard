@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-preview.5
+
+- Add parent-controlled exact ToolDefinition approvals with default deny.
+- Bind approvals to in-memory definition identity; revoke on Host restart and every tools/change.
+- Expose current tool catalog names/descriptions to the authenticated parent policy UI.
+- Add child-safety response guidance and explicit text safety-help bypass for time budgets.
+- Keep safety guidance distinct from content moderation; no automated output classifier is claimed.
+- Add tests for exact identity, catalog changes, unknown tools, safety bypass and parent approval flow.
+
 ## 0.1.0-preview.4
 
 - Persist parent authentication throttling across restarts and share with CLI.
