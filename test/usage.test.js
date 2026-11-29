@@ -15,7 +15,7 @@ function fixture(t) {
 }
 test('legacy policy migrates without unlocking tools or setting arbitrary personal details', () => {
   const p = validatePolicy({ version: 1, mode: 'student', stage: 'middle', entertainment: false });
-  assert.equal(p.version, 2);
+  assert.equal(p.version, 3);
   assert.equal(p.ageBand, 'unspecified');
   assert.equal(p.dailyModelMinutes, 0);
   assert.throws(() => validatePolicy({ ...p, start: '99:00' }));

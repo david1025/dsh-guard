@@ -17,3 +17,11 @@
 - https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/tools/README.md
 - https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/system-prompt/README.md
 - https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md
+
+## preview.4 安全回归
+
+- 验证重启、CLI 与 HTTP 共用限流；时钟回拨不得提前解锁。
+- 两个页面持有相同 revision 时仅第一次保存成功；锁冲突拒绝写入，异常遗留锁需要可信恢复。
+- 旧策略升级 v3，旧版 HTTP 写入拒绝；固定场景开关不接受任意提示词。
+- 静态求助提示不依赖模型，但不是紧急服务；仍需安全求助渠道和真机验证。
+- 分类只展示默认拒绝边界，工具白名单与内容分类器均未开放。

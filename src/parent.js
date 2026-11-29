@@ -39,9 +39,11 @@ try {
     initialize(path, await readPassword(), defaultPolicy);
     console.log('Initialized protected policy.');
   } else if (command === 'set' && ['true', 'false'].includes(entertainment)) {
-    updatePolicy(path, await readPassword(), {
-      ...readState(path).policy, mode, stage, entertainment: entertainment === 'true',
-    });
+    const password = await readPassword();
+    const current = readState(path);
+    updatePolicy(path, password, {
+      ...current.policy, mode, stage, entertainment: entertainment === 'true',
+    }, { expectedRevision: current.revision });
     console.log('Policy updated.');
   } else {
     console.error('Usage: npm run parent -- init|status|set <child|student> <primary|middle|high> <true|false>');

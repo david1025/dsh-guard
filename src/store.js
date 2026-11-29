@@ -1,5 +1,5 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, linkSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, linkSync, rmdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
 import { validatePolicy } from './policy.js';
@@ -23,7 +23,12 @@ export function readState(path = statePath()) {
   const state = JSON.parse(readFileSync(path, 'utf8'));
   if (!state.auth || !/^[a-f0-9]{32}$/.test(state.auth.salt) ||
       !/^[a-f0-9]{128}$/.test(state.auth.hash)) throw new Error('Invalid parent credentials');
-  return { policy: validatePolicy(state.policy), auth: state.auth };
+  const revision = state.revision === undefined ? 0 : state.revision;
+  const failures = state.failures === undefined ? [] : state.failures;
+  if (!Number.isSafeInteger(revision) || revision < 0 ||
+      !Array.isArray(failures) || failures.length > 5 ||
+      failures.some(t => !Number.isSafeInteger(t) || t < 0)) throw new Error('Invalid parent security state');
+  return { policy: validatePolicy(state.policy), auth: state.auth, revision, failures };
 }
 
 function persist(path, state, create) {
@@ -39,11 +44,40 @@ function persist(path, state, create) {
 }
 
 export function initialize(path, password, policy) {
-  persist(path, { policy: validatePolicy(policy), auth: hashPassword(password) }, true);
+  persist(path, { policy: validatePolicy(policy), auth: hashPassword(password), revision: 0, failures: [] }, true);
 }
 
-export function updatePolicy(path, password, policy) {
-  const state = readState(path);
-  if (!verifyPassword(password, state.auth)) throw new Error('Parent authentication failed');
-  persist(path, { policy: validatePolicy(policy), auth: state.auth }, false);
+const fault = (code, message) => Object.assign(new Error(message), { code });
+
+// mkdir is an atomic inter-process lock. A crashed writer leaves a lock that must
+// be inspected and cleared by a trusted administrator with all writers stopped.
+export function updatePolicy(path, password, policy, { expectedRevision, now = Date.now } = {}) {
+  const lock = path + '.lock';
+  try { mkdirSync(lock, { mode: 0o700 }); }
+  catch (error) {
+    if (error.code === 'EEXIST') throw fault('TRY_LATER', 'Parent state is busy or requires trusted recovery');
+    if (error.code === 'ENOENT') throw fault('SETUP_REQUIRED', 'Parent setup required');
+    throw error;
+  }
+  try {
+    let state;
+    try { state = readState(path); } catch { throw fault('SETUP_REQUIRED', 'Parent setup required'); }
+    const time = now();
+    if (!Number.isSafeInteger(time) || time < 0) throw fault('TRY_LATER', 'Invalid system clock');
+    const failures = state.failures.filter(t => time < t || time - t < 60_000);
+    if (failures.length >= 5) throw fault('TRY_LATER', 'Too many password attempts');
+    if (!verifyPassword(password, state.auth)) {
+      persist(path, { ...state, failures: [...failures, time] }, false);
+      throw fault('AUTH_FAILED', 'Parent authentication failed');
+    }
+    if (expectedRevision !== undefined && expectedRevision !== state.revision) {
+      throw fault('STALE_POLICY', 'Policy changed; reload before saving');
+    }
+    let validated;
+    try { validated = validatePolicy(policy); } catch { throw fault('INVALID_POLICY', 'Invalid guard policy'); }
+    if (state.revision >= Number.MAX_SAFE_INTEGER) throw fault('UPDATE_FAILED', 'Policy revision exhausted');
+    persist(path, { ...state, policy: validated, revision: state.revision + 1, failures: [] }, false);
+  } finally {
+    rmdirSync(lock);
+  }
 }
