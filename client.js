@@ -1,0 +1,122 @@
+window.__ModuleLoader__.load({
+  id: 'dsh-guard',
+  factory(require) {
+    const { createElement: h, useEffect, useState, useRef } = require('react');
+    const PANEL = 'dsh-guard';
+    const endpoint = 'api/dsh-guard/policy';
+    const labels = { AUTH_FAILED: '家长密码错误', TRY_LATER: '尝试次数过多，请稍后重试',
+      SETUP_REQUIRED: '请先在可信家长终端完成初始化', ORIGIN_DENIED: '请求来源不受信任',
+      INVALID_POLICY: '策略配置无效', UPDATE_FAILED: '保存失败，请检查本地状态' };
+    const border = '1px solid var(--ds-color-border, #d5d9df)';
+    const section = { border, borderRadius: 12, padding: 20, display: 'grid', gap: 12 };
+    const field = { display: 'grid', gap: 6, fontSize: 14 };
+    const inputStyle = { font: 'inherit', padding: '8px 10px', border, borderRadius: 6,
+      background: 'var(--ds-color-surface, transparent)', color: 'inherit' };
+    const button = { ...inputStyle, cursor: 'pointer' };
+    function Icon() {
+      return h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none',
+        stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+        h('path', { d: 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z' }),
+        h('path', { d: 'm9 12 2 2 4-4' }));
+    }
+    async function request(options = {}) {
+      const res = await fetch(new URL(endpoint, document.baseURI), {
+        cache: 'no-store', credentials: 'same-origin', ...options,
+      });
+      const result = await res.json().catch(() => null);
+      if (!res.ok || !result) throw new Error(labels[result?.error] || '无法连接守护服务（' + res.status + '）');
+      return result;
+    }
+    function Page({ onBack }) {
+      const [snapshot, setSnapshot] = useState(null);
+      const [draft, setDraft] = useState(null);
+      const [revision, setRevision] = useState(0);
+      const [busy, setBusy] = useState(false);
+      const [message, setMessage] = useState('');
+      const [error, setError] = useState('');
+      const password = useRef(null);
+      const write = useRef(null);
+      useEffect(() => () => write.current?.abort(), []);
+      useEffect(() => {
+        const controller = new AbortController();
+        setError(''); setSnapshot(null); setDraft(null);
+        request({ signal: controller.signal }).then(value => {
+          if (controller.signal.aborted) return;
+          setSnapshot(value); setDraft(value.policy);
+        }).catch(err => { if (!controller.signal.aborted) setError(err.message); });
+        return () => controller.abort();
+      }, [revision]);
+      async function save(event) {
+        event.preventDefault();
+        if (write.current || !draft) return;
+        const controller = new AbortController();
+        write.current = controller;
+        const value = password.current.value;
+        password.current.value = '';
+        setBusy(true); setError(''); setMessage('');
+        try {
+          const data = await request({ method: 'POST', signal: controller.signal,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: value, policy: draft }) });
+          if (!controller.signal.aborted) {
+            setSnapshot(data); setDraft(data.policy); setMessage('策略已保存，下次模型请求生效。');
+          }
+        } catch (err) { if (!controller.signal.aborted) setError(err.message); }
+        finally { write.current = null; if (!controller.signal.aborted) setBusy(false); }
+      }
+      function select(title, key, values) {
+        return h('label', { style: field }, title,
+          h('select', { value: draft[key], style: inputStyle, disabled: busy,
+            onChange: e => setDraft(old => ({ ...old, [key]: e.target.value })) },
+            values.map(([v, label]) => h('option', { key: v, value: v }, label))));
+      }
+      return h('main', { 'aria-label': 'AI 守护', style: { height: '100%', overflowY: 'auto', boxSizing: 'border-box',
+        padding: 'calc(var(--dsh-frame-top-clearance, 48px) + 20px) clamp(16px, 4vw, 48px) 32px' } },
+        h('div', { style: { maxWidth: 850, margin: 'auto', display: 'grid', gap: 18 } },
+          h('header', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
+            h(Icon), h('h1', { style: { margin: 0, flex: 1, fontSize: 24 } }, 'AI 守护'),
+            h('button', { type: 'button', style: button, disabled: busy, onClick: () => { setMessage(''); setRevision(n => n + 1); } }, '刷新'),
+            h('button', { type: 'button', style: button, onClick: onBack }, '返回会话')),
+          h('p', { style: { margin: 0 } }, '让 AI 帮助孩子思考，而不是替孩子思考。'),
+          h('section', { style: section },
+            h('strong', null, '开发预览 · 尚未完成真实安全验收'),
+            h('span', null, snapshot ? '工具策略：默认拒绝所有 Agent 工具（Host 门禁仍须真机验证）' : '守护状态尚未确认'),
+            h('span', null, '当前学习规则属于提示词引导；时间限制、内容审查及防卸载尚未实现。')),
+          error ? h('p', { role: 'alert', style: { color: '#b45309' } }, error) : null,
+          message ? h('p', { role: 'status' }, message) : null,
+          !snapshot && !error ? h('p', { role: 'status' }, '正在读取守护状态…') : null,
+          snapshot?.state === 'uninitialized' ? h('section', { style: section },
+            h('strong', null, '尚未设置家长密码'),
+            h('p', null, '请家长在可信终端运行 npm run parent -- init。此页面不能初始化或重置密码。')) : null,
+          snapshot?.state === 'unavailable' ? h('section', { style: section },
+            h('strong', null, '本地策略不可读取'), h('p', null, '请由家长检查本地配置。页面不提供重置入口。')) : null,
+          draft ? h('form', { style: section, onSubmit: save },
+            h('h2', { style: { fontSize: 18, margin: 0 } }, '家长策略'),
+            select('使用模式', 'mode', [['child', '儿童模式'], ['student', '学生模式']]),
+            select('学习阶段', 'stage', [['primary', '小学'], ['middle', '初中'], ['high', '高中']]),
+            h('label', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
+              h('input', { type: 'checkbox', checked: draft.entertainment, disabled: busy,
+                onChange: e => setDraft(old => ({ ...old, entertainment: e.target.checked })) }), '允许适龄创意娱乐'),
+            h('label', { style: field }, '家长密码（每次保存都需验证）',
+              h('input', { ref: password, type: 'password', autoComplete: 'current-password',
+                required: true, maxLength: 256, disabled: busy, style: inputStyle })),
+            h('button', { type: 'submit', disabled: busy, style: { ...button, fontWeight: 600 } },
+              busy ? '正在保存…' : '验证并保存')) : null));
+    }
+    return {
+      inject: ['slots', 'layout'],
+      apply(ctx) {
+        const main = ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main', key: PANEL, inject: () => ({ onBack: () => ctx.layout.selectPanel(null) }),
+        }, Page));
+        const sidebar = ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist', id: PANEL, order: 25, label: 'AI 守护',
+        }, Icon));
+        ctx.effect(() => () => {
+          sidebar(); main();
+          if (ctx.layout.panelInfo.getSnapshot().activePanelId === PANEL) ctx.layout.selectPanel(null);
+        }, 'dsh-guard: navigation');
+      },
+    };
+  },
+});

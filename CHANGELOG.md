@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-preview.2
+
+- Add native sidebar panel and parent policy form.
+- Require parent password on every policy write through same-origin Host HTTP route.
+- Add per-process authentication throttling and redacted read-only status.
+- Keep trusted terminal setup and default-deny tool policy.
+- Add HTTP and client registration mock tests; real Host validation pending.
+
 ## 0.1.0-preview.1
 
 - Initialize DSH bundle and plugin entry.

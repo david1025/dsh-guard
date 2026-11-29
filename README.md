@@ -2,7 +2,7 @@
 
 让 AI 帮助孩子思考，而不是替孩子思考。
 
-**0.1.0-preview.1 是开发原型，不是已验收的儿童安全产品。请勿在儿童真实使用环境部署。**
+**0.1.0-preview.2 是开发原型，不是已验收的儿童安全产品。请勿在儿童真实使用环境部署。**
 
 ## 当前实现
 
@@ -11,6 +11,8 @@
 - 家长密码：scrypt 哈希、恒定时间比较、密码不出现在命令行参数中。
 - 本地状态：原子写入，默认放在 `~/.dsh-guard/state.json`。
 - DSH Host 适配：`ctx.tools.guard()` 强制拒绝所有工具；`ctx.systemPrompt.section()` 注入学习策略。
+- 原生左侧「AI 守护」入口、家长策略表单及 Host 同源 HTTP 管理接口（待真机验证）。
+- 每次修改需验证家长密码；同一 Host 进程 60 秒内最多 5 次失败，密码不存储在客户端。
 - 单元测试及 Windows/macOS/Linux CI。
 
 ## 安装与本地开发
@@ -33,7 +35,7 @@ npm pack
 先创建独立测试 Profile，不要安装到日常使用的 Profile。将 `npm pack` 生成的 tgz 安装：
 
 ```sh
-dsh plugin --profile guard-test add ./dsh-guard-0.1.0-preview.1.tgz
+dsh plugin --profile guard-test add ./dsh-guard-0.1.0-preview.2.tgz
 dsh --profile guard-test --dump-config
 dsh --profile guard-test
 ```
@@ -46,13 +48,17 @@ dsh plugin --profile guard-test add github:david1025/dsh-guard#<commit-sha>
 
 请固定 commit SHA。首次安装前应审查源码和 pnpm 构建脚本权限。安装后检查 bundle layer 是否包含 `dsh-guard`，并在测试 Profile 中验证工具调用确实被 Host 拒绝。
 
+## 家长管理页面
+
+可信家长终端初始化后，在测试 Profile 的左侧点击「AI 守护」，配置模式、年级和适龄娱乐策略，每次保存需要输入家长密码。页面不提供初始化、重置密码或关闭工具保护入口。HTTP 接口仅返回策略，不返回密码哈希。当前使用同源请求，尚需验证 Desktop 实际请求 Origin 和 Host 转发行为。
+
 ## 重要安全边界
 
 - **工具门禁不是全系统家长控制。** 它只覆盖经过已加载 Host 工具注册表的调用；不能拦截已有后台任务、外部应用、Host 管理 API 或其他绕过门禁的执行通道。
 - **学习/娱乐规则目前是提示词。** 它不是语义级强制拦截，不能保证模型永不输出不适宜内容。
 - **不能防止有本机管理权限的人绕过。** 同一 OS 用户若能删除配置、停用插件、修改启动参数或直接编辑代码，就可以绕过原型。
 - 当前默认拒绝全部 Agent 工具，包括终端、文件、MCP、子 Agent 和 PTC。仅适合隔离测试，不适合直接日常使用。
-- 时间限制、家长审批、儿童/家长权限隔离、客户端 UI、内容审查及系统级防卸载均未实现。
+- 时间限制、家长审批、儿童/家长 OS 权限隔离、内容审查及系统级防卸载均未实现。密码失败限流仅在单个 Host 进程生效，重启会重置；当前状态文件与上版一样按 OS 用户共享。初始密码必须由家长在可信环境设置。
 - 本地状态不包含聊天记录，也不会上传孩子的对话。
 
 详见 [P0 验收计划](docs/acceptance.md)。
@@ -64,7 +70,8 @@ dsh plugin --profile guard-test add github:david1025/dsh-guard#<commit-sha>
 | 核心策略与验证 | 已实现 |
 | 家长密码与本地存储 | 已实现 |
 | Host 工具门禁适配 | Mock 测试通过，待真机验收 |
-| 左侧菜单与家长界面 | 待开发 |
+| 左侧菜单与家长界面 | 已实现，待真机验收 |
+| Host 密码验证及策略 API | 已实现，待真机验收 |
 | 内容安全审查 | 待开发 |
 | 时间管理与报告 | 待开发 |
 | 防绕过与系统级保护 | 待设计及验收 |

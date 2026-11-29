@@ -1,16 +1,42 @@
 {
   "name": "dsh-guard",
-  "version": "0.1.0-preview.1",
+  "version": "0.1.0-preview.2",
   "description": "Parental controls and learning-safe policies for DeepSeek Harness",
   "type": "module",
   "main": "index.js",
   "license": "MIT",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test",
     "parent": "node src/parent.js",
     "pack:check": "npm pack --dry-run"
   },
-  "files": ["index.js", "src", "cordis.patch.yml", "README.md", "LICENSE", "docs"],
-  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+  "files": [
+    "index.js",
+    "src",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "docs",
+    "client.js"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  }
 }

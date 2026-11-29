@@ -1,5 +1,6 @@
 import { denyTool, learningPrompt, defaultPolicy } from './src/policy.js';
 import { readState } from './src/store.js';
+import { registerParentRoutes } from './src/parent-api.js';
 
 export const name = 'dsh-guard';
 export const inject = ['tools', 'systemPrompt'];
@@ -11,6 +12,10 @@ export function apply(ctx) {
 
   // Monotonic Host guard: model prompts and ordinary approval listeners cannot override this denial.
   ctx.tools.guard(() => denyTool());
+
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['connection'], scope => registerParentRoutes(scope));
+  }
 
   ctx.systemPrompt.section({
     name: 'dsh-guard:learning',
