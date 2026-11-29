@@ -89,16 +89,22 @@ window.__ModuleLoader__.load({
           h('section', { style: section },
             h('h2', { style: { fontSize: 18, margin: 0 } }, '工具权限白名单'),
             h('span', null, '所有工具默认拒绝。家长只能从当前 Host 实际注册的工具中逐项授权。'),
-            snapshot?.toolCatalog?.available ? (snapshot.toolCatalog.tools.length ?
-              h('div', { style: { display: 'grid', gap: 10, maxHeight: 320, overflowY: 'auto' } },
-                ...snapshot.toolCatalog.tools.map(tool => h('label', { key: tool.name, style: { display: 'grid', gridTemplateColumns: '20px 1fr', gap: 8, alignItems: 'start' } },
-                  h('input', { type: 'checkbox', checked: draft?.allowedTools?.includes(tool.name) ?? false, disabled: busy,
-                    onChange: e => setDraft(old => ({ ...old, allowedTools: e.target.checked ? [...new Set([...old.allowedTools, tool.name])].sort() : old.allowedTools.filter(name => name !== tool.name) })) }),
-                  h('span', { style: { display: 'grid', gap: 3, minWidth: 0 } },
-                    h('strong', { style: { overflowWrap: 'anywhere' } }, tool.name),
-                    h('small', { style: { opacity: 0.75 } }, tool.description || '该工具没有描述，不建议授权')))))) :
-              h('p', null, '当前没有可授权工具。') :
-              h('p', null, 'Host 工具目录尚不可用，请刷新页面；目录不可用时不能新增授权。'),
+            snapshot?.toolCatalog?.available
+              ? (snapshot.toolCatalog.tools.length > 0
+                ? h('div', { style: { display: 'grid', gap: 10, maxHeight: 320, overflowY: 'auto' } },
+                    ...snapshot.toolCatalog.tools.map(tool => {
+                      const checked = draft?.allowedTools?.includes(tool.name) ?? false;
+                      return h('label', { key: tool.name, style: { display: 'grid', gridTemplateColumns: '20px 1fr', gap: 8, alignItems: 'start' } },
+                        h('input', { type: 'checkbox', checked, disabled: busy,
+                          onChange: e => setDraft(old => ({ ...old, allowedTools: e.target.checked
+                            ? [...new Set([...old.allowedTools, tool.name])].sort()
+                            : old.allowedTools.filter(name => name !== tool.name) })) }),
+                        h('span', { style: { display: 'grid', gap: 3, minWidth: 0 } },
+                          h('strong', { style: { overflowWrap: 'anywhere' } }, tool.name),
+                          h('small', { style: { opacity: 0.75 } }, tool.description || '该工具没有描述，不建议授权')));
+                    }))
+                : h('p', null, '当前没有可授权工具。'))
+              : h('p', null, 'Host 工具目录尚不可用，请刷新页面；目录不可用时不能新增授权。'),
             h('small', null, '每次保存需重新输入家长密码。授权绑定本次 Host 进程中的精确工具定义；Host 重启或工具目录变化后会自动撤销，需重新审核。PTC 的 run_code 与内部工具必须分别授权。不要授权来源不明或描述不清的工具。'),
             h('small', null, '当前生效授权：' + (snapshot?.activeToolNames?.length ?? 0) + ' 项；若目录变更，请刷新查看。')),
           snapshot?.usage ? h('section', { style: section },

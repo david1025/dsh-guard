@@ -13,7 +13,7 @@ const url = 'http://localhost:3080/api/dsh-guard/policy';
 const password = 'test-parent-secret';
 function post(body, origin = 'http://localhost:3080', extra = {}) {
   return new Request(url, { method: 'POST', headers: { origin, 'content-type': 'application/json', ...extra },
-    body: JSON.stringify(body) });
+    body: JSON.stringify({ expectedRevision: 0, ...body }) });
 }
 function fixture(t, configured = true) {
   const dir = mkdtempSync(join(tmpdir(), 'guard-api-'));
@@ -30,7 +30,7 @@ test('GET status omits credentials and cannot initialize via HTTP', async t => {
   assert.equal((await handle(post({ password, policy: defaultPolicy }))).status, 409);
   initialize(path, password, defaultPolicy);
   const result = await (await handle(new Request(url))).json();
-  assert.deepEqual(Object.keys(result).sort(), ['policy','preview','state','toolMode'].sort());
+  assert.deepEqual(Object.keys(result).sort(), ['policy','preview','state','toolMode','revision'].sort());
   assert.equal(result.state, 'configured');
   assert.equal(JSON.stringify(result).includes(readState(path).auth.hash), false);
 });
@@ -55,7 +55,7 @@ test('cross-origin, non-JSON and oversized writes rejected', async t => {
   assert.equal((await handle(post({ password: 'x'.repeat(5000) }))).status, 413);
 });
 
-test('global in-process password throttling recovers after cooldown', async t => {
+test('persisted password throttling recovers after cooldown', async t => {
   let clock = 1000;
   const handle = createParentHandler({ path: fixture(t), now: () => clock });
   for (let i = 0; i < 5; i++) assert.equal((await handle(post({ password: 'wrong-password', policy: defaultPolicy }))).status, 403);

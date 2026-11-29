@@ -82,13 +82,12 @@ test('explicit safety requests bypass schedule and model budget for one step', a
   apply({ tools: { guard() {}, getAll() { return []; } }, systemPrompt: { section() {} },
     on(name, fn) { events.set(name, fn); } }, { statePath: path });
   const hook = events.get('agent/pre-step');
-  const enter = { kind: 'enter', messages: [] };
-  const safety = await hook({ signal: { aborted: false }, messages: [
-    { role: 'user', content: [{ type: 'text', text: '我遇到校园欺凌，想求助。' }] },
-  ] }, async () => enter);
-  assert.equal(safety, enter);
-  const ordinary = await hook({ signal: { aborted: false }, messages: [
-    { role: 'user', content: [{ type: 'text', text: '帮我解一道数学题。' }] },
-  ] }, async () => enter);
+  const safetyMessages = [{ role: 'user', content: [{ type: 'text', text: '我遇到校园欺凌，想求助。' }] }];
+  const safetyDecision = { kind: 'enter', messages: safetyMessages };
+  const safety = await hook({ signal: { aborted: false }, messages: safetyMessages }, async () => safetyDecision);
+  assert.equal(safety, safetyDecision);
+  const ordinaryMessages = [{ role: 'user', content: [{ type: 'text', text: '帮我解一道数学题。' }] }];
+  const ordinaryDecision = { kind: 'enter', messages: ordinaryMessages };
+  const ordinary = await hook({ signal: { aborted: false }, messages: ordinaryMessages }, async () => ordinaryDecision);
   assert.deepEqual(ordinary, { kind: 'reject' });
 });
