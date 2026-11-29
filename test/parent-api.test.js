@@ -119,7 +119,7 @@ test('parent API returns tool catalog and activates only password-approved exact
   const { createToolApproval } = await import('../src/tool-approval.js');
   const approvals = createToolApproval({ getDefinitions: () => [definition] });
   const handle = createParentHandler({ path, listTools: () => approvals.listTools(),
-    activeToolNames: () => approvals.activeNames(), prepareToolApproval: names => approvals.prepare(names) });
+    activeToolNames: revision => approvals.activeNames(revision), prepareToolApproval: (names, revision) => approvals.prepare(names, revision) });
   const initial = await (await handle(new Request(url))).json();
   assert.equal(initial.toolCatalog.available, true);
   assert.deepEqual(initial.activeToolNames, []);
@@ -127,7 +127,7 @@ test('parent API returns tool catalog and activates only password-approved exact
   const saved = await handle(post({ password, policy }));
   assert.equal(saved.status, 200);
   assert.deepEqual((await saved.json()).activeToolNames, ['read_only_report']);
-  assert.equal(approvals.guard({ name: definition.name, definition }, policy.allowedTools), undefined);
+  assert.equal(approvals.guard({ name: definition.name, definition }, policy.allowedTools, 1), undefined);
   approvals.invalidate();
   assert.ok(approvals.guard({ name: definition.name, definition }, policy.allowedTools));
 });

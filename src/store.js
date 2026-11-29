@@ -76,8 +76,9 @@ export function updatePolicy(path, password, policy, { expectedRevision, now = D
     let validated;
     try { validated = validatePolicy(policy); } catch { throw fault('INVALID_POLICY', 'Invalid guard policy'); }
     if (state.revision >= Number.MAX_SAFE_INTEGER) throw fault('UPDATE_FAILED', 'Policy revision exhausted');
-    const activate = beforeCommit?.(validated, state);
-    persist(path, { ...state, policy: validated, revision: state.revision + 1, failures: [] }, false);
+    const nextRevision = state.revision + 1;
+    const activate = beforeCommit?.(validated, state, nextRevision);
+    persist(path, { ...state, policy: validated, revision: nextRevision, failures: [] }, false);
     if (typeof activate === 'function') activate();
   } finally {
     rmdirSync(lock);

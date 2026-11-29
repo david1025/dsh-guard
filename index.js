@@ -21,11 +21,11 @@ export function apply(ctx, config = {}) {
 
   ctx.tools.guard(execution => {
     let current;
-    try { current = policy(); } catch {
+    try { current = readState(path); } catch {
       usage.deny('state_unavailable');
       return denyTool();
     }
-    const denial = approvals.guard(execution, current.allowedTools);
+    const denial = approvals.guard(execution, current.policy.allowedTools, current.revision);
     if (denial) usage.deny('tool');
     return denial;
   });
@@ -58,8 +58,8 @@ export function apply(ctx, config = {}) {
   if (typeof ctx.inject === 'function') {
     ctx.inject(['connection'], scope => registerParentRoutes(scope, { path, usage,
       timeHookAvailable: true, listTools: () => approvals.listTools(),
-      activeToolNames: () => approvals.activeNames(),
-      prepareToolApproval: names => approvals.prepare(names),
+      activeToolNames: revision => approvals.activeNames(revision),
+      prepareToolApproval: (names, revision) => approvals.prepare(names, revision),
     }));
   }
   ctx.systemPrompt.section({

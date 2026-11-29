@@ -67,19 +67,19 @@ test('tool approval binds to exact live definitions and revokes on catalog chang
   let catalog = [read];
   const approvals = createToolApproval({ getDefinitions: () => catalog });
   assert.deepEqual(approvals.listTools().tools.map(x => x.name), ['read_only_report']);
-  const activate = approvals.prepare(['read_only_report']);
-  assert.deepEqual(approvals.activeNames(), []);
+  const activate = approvals.prepare(['read_only_report'], 1);
+  assert.deepEqual(approvals.activeNames(1), []);
   activate();
   const call = { name: 'read_only_report', definition: read };
-  assert.equal(approvals.guard(call, ['read_only_report']), undefined);
-  assert.ok(approvals.guard(call, []));
+  assert.equal(approvals.guard(call, ['read_only_report'], 1), undefined);
+  assert.ok(approvals.guard(call, [], 1));
   const replacement = { ...read };
-  assert.ok(approvals.guard({ ...call, definition: replacement }, ['read_only_report']));
+  assert.ok(approvals.guard({ ...call, definition: replacement }, ['read_only_report'], 1));
   catalog = [replacement];
   approvals.invalidate();
   assert.ok(approvals.guard({ ...call, definition: replacement }, ['read_only_report']));
-  assert.deepEqual(approvals.activeNames(), []);
-  approvals.prepare([])();
+  assert.deepEqual(approvals.activeNames(2), []);
+  approvals.prepare([], 2)();
   assert.deepEqual(approvals.activeNames(), []);
 });
 test('tool approval rejects wildcard, missing, duplicate and undescribed tools', () => {
@@ -105,4 +105,14 @@ test('safety response guidance is present and explicit help bypass is text-only'
   assert.equal(hasSafetyHelpRequest([{ role: 'user', content: [{ type: 'text', text: '我遇到校园欺凌，能帮我吗？' }] }]), true);
   assert.equal(hasSafetyHelpRequest([{ role: 'user', content: [{ type: 'text', text: '请讲讲勾股定理。' }] }]), false);
   assert.equal(hasSafetyHelpRequest([{ role: 'assistant', content: [{ type: 'text', text: 'I need help' }] }]), false);
+});
+
+test('policy revision invalidates an approval retained by another Host process', () => {
+  const definition = { name: 'read_only_report', description: 'Read one report.' };
+  const approvals = createToolApproval({ getDefinitions: () => [definition] });
+  approvals.prepare(['read_only_report'], 7)();
+  const call = { name: 'read_only_report', definition };
+  assert.equal(approvals.guard(call, ['read_only_report'], 7), undefined);
+  assert.ok(approvals.guard(call, ['read_only_report'], 8));
+  assert.deepEqual(approvals.activeNames(8), []);
 });

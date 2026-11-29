@@ -11,11 +11,12 @@ export function createParentHandler({ path = statePath(), now = Date.now, usage,
   function snapshot() {
     const extra = usage ? { usage: usage.snapshot(), timeHookAvailable } : {};
     if (listTools) { try { extra.toolCatalog = listTools(); } catch { extra.toolCatalog = { available: false, tools: [] }; } }
-    if (activeToolNames) { try { extra.activeToolNames = activeToolNames(); } catch { extra.activeToolNames = []; } }
     try {
       const { policy, revision } = readState(path);
+      if (activeToolNames) { try { extra.activeToolNames = activeToolNames(revision); } catch { extra.activeToolNames = []; } }
       return { state: 'configured', policy, revision, toolMode: 'parent-allowlist', preview: true, ...extra };
     } catch (error) {
+      if (activeToolNames) extra.activeToolNames = [];
       return { state: error.code === 'ENOENT' ? 'uninitialized' : 'unavailable',
         policy: null, revision: null, toolMode: 'parent-allowlist', preview: true, ...extra };
     }
@@ -50,8 +51,8 @@ export function createParentHandler({ path = statePath(), now = Date.now, usage,
       }
       if (body.policy?.version !== 4) return json({ error: 'INVALID_POLICY' }, 400);
       updatePolicy(path, body.password, body.policy, { expectedRevision: body.expectedRevision, now,
-        beforeCommit: policy => {
-          if (prepareToolApproval) return prepareToolApproval(policy.allowedTools);
+        beforeCommit: (policy, state, nextRevision) => {
+          if (prepareToolApproval) return prepareToolApproval(policy.allowedTools, nextRevision);
           if (policy.allowedTools.length) throw Object.assign(new Error('Tool catalog unavailable'), { code: 'TOOL_CATALOG_UNAVAILABLE' });
           return () => {};
         } });

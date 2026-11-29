@@ -5,6 +5,7 @@ const fault = (code, message) => Object.assign(new Error(message), { code });
 /** Parent approvals bind to the exact in-memory ToolDefinition object, never just a name. */
 export function createToolApproval({ getDefinitions }) {
   let active = new Map();
+  let activeRevision = null;
   function definitions() {
     let list;
     try { list = getDefinitions(); } catch {
@@ -26,10 +27,11 @@ export function createToolApproval({ getDefinitions }) {
       description: typeof definition.description === 'string' ? definition.description.slice(0, 240) : '',
     })).sort((a, b) => a.name.localeCompare(b.name)) };
   }
-  function prepare(names) {
+  function prepare(names, revision) {
+    if (!Number.isSafeInteger(revision) || revision < 0) throw fault('INVALID_POLICY', 'Invalid approval revision');
     if (!Array.isArray(names) || names.length > 50 || names.some(name => name === 'run_code' || !validName(name)) ||
         new Set(names).size !== names.length) throw fault('INVALID_POLICY', 'Invalid tool approval list');
-    if (names.length === 0) return () => { active = new Map(); };
+    if (names.length === 0) return () => { active = new Map(); activeRevision = revision; };
     const byName = definitions();
     const next = new Map();
     for (const name of names) {
@@ -40,18 +42,18 @@ export function createToolApproval({ getDefinitions }) {
       }
       next.set(name, definition);
     }
-    return () => { active = next; };
+    return () => { active = next; activeRevision = revision; };
   }
-  function guard(execution, allowedNames) {
+  function guard(execution, allowedNames, revision) {
     const definition = execution?.definition;
-    if (execution?.name !== 'run_code' && typeof execution?.name === 'string' && Array.isArray(allowedNames) &&
+    if (activeRevision === revision && execution?.name !== 'run_code' && typeof execution?.name === 'string' && Array.isArray(allowedNames) &&
         allowedNames.includes(execution.name) && definition?.name === execution.name &&
         active.get(execution.name) === definition) return undefined;
     return denyTool();
   }
   return {
     listTools, prepare, guard,
-    invalidate() { active = new Map(); },
-    activeNames() { return [...active.keys()].sort(); },
+    invalidate() { active = new Map(); activeRevision = null; },
+    activeNames(revision) { return activeRevision === revision ? [...active.keys()].sort() : []; },
   };
 }
