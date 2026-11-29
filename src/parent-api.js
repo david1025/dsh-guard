@@ -14,10 +14,10 @@ export function createParentHandler({ path = statePath(), now = Date.now, usage,
     if (activeToolNames) { try { extra.activeToolNames = activeToolNames(); } catch { extra.activeToolNames = []; } }
     try {
       const { policy, revision } = readState(path);
-      return { state: 'configured', policy, revision, toolMode: 'parent-allowlist', preview: true, ...extra };
+      return { state: 'configured', policy, revision, toolMode: 'deny-all', preview: true, ...extra };
     } catch (error) {
       return { state: error.code === 'ENOENT' ? 'uninitialized' : 'unavailable',
-        policy: null, revision: null, toolMode: 'parent-allowlist', preview: true, ...extra };
+        policy: null, revision: null, toolMode: 'deny-all', preview: true, ...extra };
     }
   }
 
