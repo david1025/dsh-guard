@@ -105,7 +105,7 @@ window.__ModuleLoader__.load({
                     }))
                 : h('p', null, '当前没有可授权工具。'))
               : h('p', null, 'Host 工具目录尚不可用，请刷新页面；目录不可用时不能新增授权。'),
-            h('small', null, '每次保存需重新输入家长密码。授权绑定本次 Host 进程中的精确工具定义；Host 重启或工具目录变化后会自动撤销，需重新审核。PTC 的 run_code 与内部工具必须分别授权。不要授权来源不明或描述不清的工具。'),
+            h('small', null, '每次保存需重新输入家长密码。授权绑定本次 Host 进程中的精确工具定义；Host 重启或工具目录变化后会自动撤销，需重新审核。PTC 的 run_code 是 Harness 保留入口，本预览版始终拒绝 PTC；Agent 级动态工具也不在此全局目录中授权。不要授权来源不明或描述不清的工具。'),
             h('small', null, '当前生效授权：' + (snapshot?.activeToolNames?.length ?? 0) + ' 项；若目录变更，请刷新查看。')),
           snapshot?.usage ? h('section', { style: section },
             h('h2', { style: { fontSize: 18, margin: 0 } }, '今日使用概览'),

@@ -31,6 +31,6 @@
 - ToolGuard 仅在 exec.name 与 exec.definition.name 一致、名称在策略列表中且 definition 对象与家长确认时对象完全相同时允许；缺少 definition 一律拒绝。
 - Host 重启、任何 tools/change、工具定义替换后，内存授权清空；持久化名称不得自动恢复授权。
 - 目录不可用、重名、空描述、未知名称、通配符、超过 50 项必须拒绝；API GET 不返回工具执行函数、参数或秘密。
-- 在 Native root 测试直接调用；PTC root 分别测试 run_code 与每个嵌套工具；测试 on-demand MCP 加载后工具目录变化和授权撤销。
+- 在 Native root 测试直接调用；preview.5 必须始终拒绝保留的 run_code / PTC 入口。测试 Agent 级 on-demand MCP 工具不在全局可授权目录中时仍默认拒绝；若注册变更触发 tools/change，确认全部活动授权撤销。
 - 安全提示是模型指导，不是内容分类器。明确的中英文字面求助消息可绕过时间预算获得一次模型步骤，但不能绕过工具门禁；测试普通学习请求仍受预算限制。
 - 测试自伤、欺凌、虐待、性诱骗、健康问题的正常求助；避免敏感词误拦截。当前没有自动内容审核或紧急联系人通知。

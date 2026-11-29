@@ -7,6 +7,7 @@
 - Expose current tool catalog names/descriptions to the authenticated parent policy UI.
 - Add child-safety response guidance and explicit text safety-help bypass for time budgets.
 - Keep safety guidance distinct from content moderation; no automated output classifier is claimed.
+- Explicitly keep Harness-reserved run_code / PTC disabled in preview.5; agent-scoped dynamic tools remain default-deny.
 - Add tests for exact identity, catalog changes, unknown tools, safety bypass and parent approval flow.
 
 ## 0.1.0-preview.4

@@ -27,7 +27,7 @@ export function createToolApproval({ getDefinitions }) {
     })).sort((a, b) => a.name.localeCompare(b.name)) };
   }
   function prepare(names) {
-    if (!Array.isArray(names) || names.length > 50 || names.some(name => !validName(name)) ||
+    if (!Array.isArray(names) || names.length > 50 || names.some(name => name === 'run_code' || !validName(name)) ||
         new Set(names).size !== names.length) throw fault('INVALID_POLICY', 'Invalid tool approval list');
     if (names.length === 0) return () => { active = new Map(); };
     const byName = definitions();
@@ -44,7 +44,7 @@ export function createToolApproval({ getDefinitions }) {
   }
   function guard(execution, allowedNames) {
     const definition = execution?.definition;
-    if (typeof execution?.name === 'string' && Array.isArray(allowedNames) &&
+    if (execution?.name !== 'run_code' && typeof execution?.name === 'string' && Array.isArray(allowedNames) &&
         allowedNames.includes(execution.name) && definition?.name === execution.name &&
         active.get(execution.name) === definition) return undefined;
     return denyTool();

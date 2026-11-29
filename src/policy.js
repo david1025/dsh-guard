@@ -25,7 +25,7 @@ export function validatePolicy(value) {
       !validTime(p.start) || !validTime(p.end) || p.start === p.end ||
       Object.keys(scenarioDefaults).some(k => typeof p[k] !== 'boolean') ||
       !Array.isArray(p.allowedTools) || p.allowedTools.length > 50 ||
-      p.allowedTools.some(name => typeof name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(name)) ||
+      p.allowedTools.some(name => typeof name !== 'string' || name === 'run_code' || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(name)) ||
       new Set(p.allowedTools).size !== p.allowedTools.length ||
       !Number.isInteger(p.dailyModelMinutes) || p.dailyModelMinutes < 0 || p.dailyModelMinutes > 720) {
     throw new Error('Invalid guard policy settings');

@@ -85,6 +85,9 @@ test('tool approval binds to exact live definitions and revokes on catalog chang
 test('tool approval rejects wildcard, missing, duplicate and undescribed tools', () => {
   const approvals = createToolApproval({ getDefinitions: () => [{ name: 'safe', description: 'Safe read.' }] });
   assert.throws(() => validatePolicy({ ...defaultPolicy, allowedTools: ['*'] }));
+  assert.throws(() => validatePolicy({ ...defaultPolicy, allowedTools: ['run_code'] }));
+  assert.throws(() => approvals.prepare(['run_code']), { code: 'INVALID_POLICY' });
+  assert.ok(approvals.guard({ name: 'run_code', definition: { name: 'run_code' } }, ['run_code']));
   assert.throws(() => approvals.prepare(['missing']), { code: 'TOOL_CATALOG_CHANGED' });
   assert.throws(() => approvals.prepare(['safe', 'safe']), { code: 'INVALID_POLICY' });
   const empty = createToolApproval({ getDefinitions: () => [{ name: 'blank', description: '' }] });
