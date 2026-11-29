@@ -1,22 +1,5 @@
 # Changelog
 
-## 0.1.0-preview.5
-
-- Add parent-controlled exact ToolDefinition approvals with default deny.
-- Bind approvals to in-memory definition identity; revoke on Host restart and every tools/change.
-- Expose current tool catalog names/descriptions to the authenticated parent policy UI.
-- Add child-safety response guidance and explicit text safety-help bypass for time budgets.
-- Keep safety guidance distinct from content moderation; no automated output classifier is claimed.
-- Add tests for exact identity, catalog changes, unknown tools, safety bypass and parent approval flow.
-
-## 0.1.0-preview.4
-
-- Persist parent authentication throttling across restarts and share with CLI.
-- Add atomic inter-process writer lock and policy revision conflict checks.
-- Migrate policy to v3 with bounded scenario toggles and injection-resistant prompt guidance (not a hard guarantee).
-- Add tool-policy overview and static safety help independent of model budget.
-- Expand security regression tests; all tools remain denied.
-
 ## 0.1.0-preview.3
 
 - Migrate policy schema to v2; add age band, goal and teaching style.

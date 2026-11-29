@@ -19,7 +19,7 @@ export function validatePolicy(value) {
     throw new Error('Invalid guard policy');
   }
   const p = value.version === 1 ? { ...defaults, ...scenarioDefaults, allowedTools: [], mode: value.mode, stage: value.stage,
-    entertainment: value.entertainment, version: 4 } : value.version === 2 || value.version === 3 ? { ...value, allowedTools: [], version: 4 } : value;
+    entertainment: value.entertainment, version: 4 } : value.version === 2 ? { ...value, ...scenarioDefaults, allowedTools: [], version: 4 } : value.version === 3 ? { ...value, allowedTools: [], version: 4 } : value;
   if (!ageBands.includes(p.ageBand) || !learningStyles.includes(p.learningStyle) ||
       !goals.includes(p.goal) || typeof p.scheduleEnabled !== 'boolean' ||
       !validTime(p.start) || !validTime(p.end) || p.start === p.end ||

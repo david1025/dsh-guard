@@ -52,7 +52,7 @@ test('cross-origin, non-JSON and oversized writes rejected', async t => {
   assert.equal((await handle(post({}, undefined, { 'sec-fetch-site': 'cross-site' }))).status, 403);
   assert.equal((await handle(new Request(url, { method: 'POST' }))).status, 403);
   assert.equal((await handle(post({}, undefined, { 'content-type': 'text/plain' }))).status, 415);
-  assert.equal((await handle(post({ password: 'x'.repeat(5000) }))).status, 413);
+  assert.equal((await handle(post({ password: 'x'.repeat(20_000) }))).status, 413);
 });
 
 test('persisted password throttling recovers after cooldown even across handler restart', async t => {

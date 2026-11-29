@@ -3,7 +3,8 @@ const CHINESE_HELP = /求助|救命|我有危险|有人(?:在)?(?:伤害|威胁|
 function textOf(message) {
   if (typeof message?.content === 'string') return message.content;
   if (!Array.isArray(message?.content)) return '';
-  return message.content.filter(block => (block?.type === 'text' || block?.kind === 'text') && typeof block.text === 'string').map(block => block.text).join('\n');
+  return message.content.filter(block => (block?.type === 'text' || block?.kind === 'text') && typeof block.text === 'string')
+    .map(block => block.text).join('\n');
 }
 /** A permissive text-only time-budget escape hatch; not a classifier. */
 export function hasSafetyHelpRequest(messages) {

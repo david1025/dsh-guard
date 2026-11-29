@@ -1,6 +1,6 @@
 import { statePath, readState, updatePolicy } from './store.js';
 
-const MAX_BODY = 4096;
+const MAX_BODY = 16_384;
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const json = (body, status = 200) => Response.json(body, { status, headers });
 

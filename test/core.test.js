@@ -54,14 +54,15 @@ test('adapter installs monotonic guard and dynamic prompt on mock Host', t => {
   const dir = mkdtempSync(join(tmpdir(), 'guard-adapter-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   let guard;
-  let section;
+  const sections = [];
   apply({
     tools: { guard(fn) { guard = fn; }, getAll() { return []; } },
-    systemPrompt: { section(value) { section = value; } },
+    systemPrompt: { section(value) { sections.push(value); } },
     on() {},
   }, { statePath: join(dir, 'state.json') });
   assert.ok(guard({ name: 'run_code', definition: { name: 'run_code' } }));
-  assert.equal(typeof section.text(), 'string');
+  assert.equal(typeof sections[0].text(), 'string');
+  assert.equal(typeof sections[1].text, 'string');
 });
 
 test('adapter refuses unsupported Host APIs', () => {
