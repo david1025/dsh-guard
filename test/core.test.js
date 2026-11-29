@@ -56,11 +56,10 @@ test('adapter installs monotonic guard and dynamic prompt on mock Host', t => {
   let guard;
   let section;
   apply({
-    tools: { guard(fn) { guard = fn; }, getAll() { return []; } },
+    tools: { guard(fn) { guard = fn; } },
     systemPrompt: { section(value) { section = value; } },
-    on() {},
   }, { statePath: join(dir, 'state.json') });
-  assert.ok(guard({ name: 'run_code', definition: { name: 'run_code' } }));
+  assert.ok(guard({ definition: { name: 'run_code' } }));
   assert.equal(typeof section.text(), 'string');
 });
 

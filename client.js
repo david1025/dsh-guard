@@ -133,7 +133,7 @@ window.__ModuleLoader__.load({
             ...[['start', '允许开始'], ['end', '允许结束']].map(([key, label]) =>
               h('label', { key, style: field }, label, h('input', { type: 'time', value: draft[key], style: inputStyle,
                 required: true, disabled: busy, onChange: e => setDraft(old => ({ ...old, [key]: e.target.value })) }))),
-            h('small', null, '允许跨午夜时段。时间限制启用后会拦截所有新模型步骤，包括求助；预览版不应用于真实儿童环境。'),
+            h('small', null, '允许跨午夜时段。明确的部分文字求助表达可绕过时间限制获得一次模型回应；图片、间接表达或未覆盖语言可能无法识别。预览版不应用于真实儿童环境。'),
             h('label', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
               h('input', { type: 'checkbox', checked: draft.entertainment, disabled: busy,
                 onChange: e => setDraft(old => ({ ...old, entertainment: e.target.checked })) }), '允许适龄创意娱乐'),

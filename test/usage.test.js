@@ -55,7 +55,7 @@ test('corrupt usage and backward clock are unhealthy', t => {
 test('Host mock rejects uninitialized and out-of-window steps, preserves downstream rejection', async t => {
   const path = fixture(t);
   const events = new Map();
-  apply({ tools: { guard() {} }, systemPrompt: { section() {} },
+  apply({ tools: { guard() {}, getAll() { return []; } }, systemPrompt: { section() {} },
     on(name, fn) { events.set(name, fn); } }, { statePath: path });
   const hook = events.get('agent/pre-step');
   const enter = { kind: 'enter', messages: [] };

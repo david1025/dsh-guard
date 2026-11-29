@@ -9,7 +9,7 @@ const defaults = {
   scheduleEnabled: false, start: '07:00', end: '21:30', dailyModelMinutes: 0,
 };
 export const defaultPolicy = Object.freeze({
-  version: 4, mode: 'student', stage: 'middle', entertainment: false, ...defaults, ...scenarioDefaults,
+  version: 4, mode: 'student', stage: 'middle', entertainment: false, ...defaults, ...scenarioDefaults, allowedTools: [],
 });
 const validTime = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 
